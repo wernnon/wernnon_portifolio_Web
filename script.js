@@ -58,6 +58,17 @@ const projectsDatabase = {
     impact: "Mais de 15.000 chamados processados com protocolo instantâneo ao morador.",
     stack: ["Node.js", "WhatsApp Business API", "PostgreSQL", "Geolocalização"],
     actionUrl: "https://wa.me/5569992473397?text=Ol%C3%A1%20Wernnon,%20vi%20o%20Zapp%20Cidadao"
+  },
+  "rondonia-turismo-pesca": {
+    category: "DESTINO TURÍSTICO INTELIGENTE • SEDEC / GOVERNO DE RONDÔNIA",
+    title: "RONDÔNIA TURISMO & PESCA ESPORTIVA",
+    lead: "Plataforma de Inteligência Territorial e Promoção Turística Amazônica",
+    description: "Ecosistema digital interativo desenvolvido para centralizar, digitalizar e promover o turismo ecológico, o etnoturismo, a gastronomia e a pesca esportiva nos 52 municípios de Rondônia, sem barreiras de login para os visitantes.",
+    challenge: "Mapear e organizar dados territoriais dispersos em uma plataforma pública e ágil, garantindo a verificação de guias e agências credenciadas pelo CADASTUR e integrando relatórios estatísticos ao vivo via Power BI.",
+    impact: "Mais de 660 destinos turísticos e 661 pontos de interesse georreferenciados em todo o estado, fornecendo dados em tempo real para a governança e economia local.",
+    stack: ["React", "Next.js", "Power BI", "Geolocalização", "Leaflet", "CADASTUR", "Inteligência Territorial"],
+    githubUrl: "https://rondonia-turismo-e-pesca-esportiva.vercel.app/",
+    actionUrl: "https://wa.me/5569992473397?text=Ol%C3%A1%20Wernnon,%20vi%20o%20projeto%20Rond%C3%B4nia%20Turismo%20%26%20Pesca%20Esportiva"
   }
 };
 
@@ -119,7 +130,7 @@ const sectionsData = {
     rightHTML: `
       <div class="metrics-grid">
         <div class="metric-card">
-          <div class="metric-val">+5</div>
+          <div class="metric-val">+6</div>
           <div class="metric-lbl">Sistemas em Produção</div>
         </div>
         <div class="metric-card">
@@ -191,6 +202,14 @@ const sectionsData = {
           <div class="p-mini-info">
             <span class="p-mini-name">ZAPP CIDADÃO ON</span>
             <span class="p-mini-desc">Zeladoria Urbana Automatizada • Node.js / WhatsApp Cloud</span>
+          </div>
+          <span class="p-mini-arrow">→</span>
+        </div>
+
+        <div class="project-mini-item" onclick="openProjectDetail('rondonia-turismo-pesca')" role="button" tabindex="0">
+          <div class="p-mini-info">
+            <span class="p-mini-name">RONDÔNIA TURISMO &amp; PESCA ESPORTIVA</span>
+            <span class="p-mini-desc">Inteligência Territorial • React / Next.js / Power BI / Leaflet</span>
           </div>
           <span class="p-mini-arrow">→</span>
         </div>
@@ -301,7 +320,8 @@ const projectKeys = [
   "dev-automation-kit",
   "wlw-pro",
   "boru-combate",
-  "zapp-cidadao"
+  "zapp-cidadao",
+  "rondonia-turismo-pesca"
 ];
 let currentProjectIndex = 0;
 
@@ -431,6 +451,7 @@ let currentTab = "trajetoria";
 function switchTab(targetTab) {
   if (!sectionsData[targetTab]) return;
 
+  const applyTab = () => {
   // Se estiver visualizando detalhes de projeto, fechar antes de trocar de aba
   closeProjectDetail();
 
@@ -487,6 +508,13 @@ function switchTab(targetTab) {
       rightContentEl.style.opacity = "1";
     }
   }, 180);
+  };
+
+  if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.startViewTransition(applyTab);
+  } else {
+    applyTab();
+  }
 }
 
 // ==========================================================================
@@ -521,6 +549,93 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  document.querySelectorAll(".project-mini-item").forEach(item => {
+    item.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      const projectId = item.getAttribute("onclick")?.match(/'([^']+)'/)?.[1];
+      if (projectId) openProjectDetail(projectId);
+    });
+  });
+
+  // 3. Menu de comandos e atalhos globais
+  const commandMenu = document.getElementById("command-menu");
+  const commandSearch = document.getElementById("command-search");
+  const commandResults = document.getElementById("command-results");
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+  const modKey = isMac ? "⌘" : "Ctrl";
+  const commandItems = [
+    { label: "Ir para Sobre", shortcut: `${modKey}+1`, action: () => switchTab("sobre") },
+    { label: "Ir para Trajetória", shortcut: `${modKey}+2`, action: () => switchTab("trajetoria") },
+    { label: "Ir para Projetos", shortcut: `${modKey}+3`, action: () => switchTab("projetos") },
+    { label: "Ir para Contatos", shortcut: `${modKey}+4`, action: () => switchTab("contatos") },
+    ...projectKeys.map((projectId, index) => ({
+      label: `Abrir projeto: ${projectsDatabase[projectId].title}`,
+      shortcut: `${index + 1}`,
+      action: () => openProjectDetail(projectId)
+    }))
+  ];
+  let commandSelection = 0;
+
+  function closeCommandMenu() {
+    if (!commandMenu) return;
+    commandMenu.classList.remove("open");
+    commandMenu.setAttribute("aria-hidden", "true");
+  }
+
+  function openCommandMenu() {
+    if (!commandMenu || !commandSearch || !commandResults) return;
+    commandMenu.classList.add("open");
+    commandMenu.setAttribute("aria-hidden", "false");
+    commandSearch.value = "";
+    commandSelection = 0;
+    renderCommandResults();
+    requestAnimationFrame(() => commandSearch.focus());
+  }
+
+  function getVisibleCommandItems() {
+    if (!commandSearch) return commandItems;
+    const query = commandSearch.value.trim().toLocaleLowerCase("pt-BR");
+    return query
+      ? commandItems.filter(item => item.label.toLocaleLowerCase("pt-BR").includes(query))
+      : commandItems;
+  }
+
+  function renderCommandResults() {
+    if (!commandResults) return;
+    const visibleItems = getVisibleCommandItems();
+    commandSelection = Math.max(0, Math.min(commandSelection, visibleItems.length - 1));
+    commandResults.innerHTML = visibleItems.map((item, index) => `
+      <button class="command-result${index === commandSelection ? " active" : ""}" type="button" data-command-index="${commandItems.indexOf(item)}">
+        <span>${item.label}</span>
+        <kbd>${item.shortcut}</kbd>
+      </button>
+    `).join("");
+  }
+
+  if (commandSearch) {
+    commandSearch.addEventListener("input", () => {
+      commandSelection = 0;
+      renderCommandResults();
+    });
+  }
+
+  if (commandResults) {
+    commandResults.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-command-index]");
+      if (!button) return;
+      const item = commandItems[Number(button.dataset.commandIndex)];
+      closeCommandMenu();
+      item.action();
+    });
+  }
+
+  if (commandMenu) {
+    commandMenu.addEventListener("click", (event) => {
+      if (event.target === commandMenu) closeCommandMenu();
+    });
+  }
+
   // 3. Replay da animação ou fechamento ao clicar na foto central
   const logoTag = document.getElementById("logo-tag");
   const colCenter = document.querySelector(".col-center");
@@ -532,9 +647,16 @@ document.addEventListener("DOMContentLoaded", () => {
         closeProjectDetail();
         return;
       }
-      logoTag.style.animation = "none";
-      void logoTag.offsetWidth; // Trigger reflow
-      logoTag.style.animation = "dropAndDockTag 1.35s var(--transition-smooth) forwards";
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      logoTag.getAnimations().forEach(animation => animation.cancel());
+      logoTag.animate(
+        [
+          { transform: "translate(-50%, 8px) scale(0.97)", opacity: 1 },
+          { transform: "translate(-50%, -3px) scale(1.015)", opacity: 1, offset: 0.55 },
+          { transform: "translate(-50%, 0) scale(1)", opacity: 1 }
+        ],
+        { duration: 420, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" }
+      );
     });
   }
 
@@ -567,6 +689,58 @@ document.addEventListener("DOMContentLoaded", () => {
   // 6. Suporte a atalhos de teclado (Setas Esquerda/Direita e ESC)
   const tabsList = ["sobre", "trajetoria", "projetos", "contatos"];
   window.addEventListener("keydown", (e) => {
+    const typing = e.target instanceof HTMLInputElement ||
+      e.target instanceof HTMLTextAreaElement ||
+      e.target?.isContentEditable;
+
+    if ((e.key === "Enter" || e.key === " ") && e.target?.classList?.contains("project-mini-item")) {
+      e.preventDefault();
+      const projectId = e.target.getAttribute("onclick")?.match(/'([^']+)'/)?.[1];
+      if (projectId) openProjectDetail(projectId);
+      return;
+    }
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (commandMenu?.classList.contains("open")) closeCommandMenu();
+      else openCommandMenu();
+      return;
+    }
+
+    if (commandMenu?.classList.contains("open")) {
+      if (e.key === "Escape") {
+        closeCommandMenu();
+        return;
+      }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const visibleItems = getVisibleCommandItems();
+        if (!visibleItems.length) return;
+        commandSelection = (commandSelection + (e.key === "ArrowDown" ? 1 : -1) + visibleItems.length) % visibleItems.length;
+        renderCommandResults();
+        commandResults?.querySelector(".active")?.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const visibleItems = getVisibleCommandItems();
+        const item = visibleItems[commandSelection];
+        if (item) {
+          closeCommandMenu();
+          item.action();
+        }
+        return;
+      }
+    }
+
+    if (typing) return;
+
+    if ((e.ctrlKey || e.metaKey) && /^[1-4]$/.test(e.key)) {
+      e.preventDefault();
+      switchTab(tabsList[Number(e.key) - 1]);
+      return;
+    }
+
     const isProjectMode = stage && stage.classList.contains("project-mode");
 
     if (e.key === "Escape") {
@@ -607,9 +781,27 @@ document.addEventListener("DOMContentLoaded", () => {
     touchStartY = e.changedTouches[0].screenY;
   }, { passive: true });
 
+  window.addEventListener("touchmove", (e) => {
+    const isProjectMode = stage && stage.classList.contains("project-mode");
+    if (!isProjectMode || !window.matchMedia("(max-width: 768px)").matches) return;
+    const diffY = e.changedTouches[0].screenY - touchStartY;
+    if (diffY > 0) {
+      const detailContainer = document.getElementById("project-detail-container");
+      if (detailContainer) {
+        detailContainer.style.transform = `translateY(${Math.min(diffY, 320)}px)`;
+        detailContainer.style.transition = "none";
+      }
+    }
+  }, { passive: true });
+
   window.addEventListener("touchend", (e) => {
     touchEndX = e.changedTouches[0].screenX;
     touchEndY = e.changedTouches[0].screenY;
+    const detailContainer = document.getElementById("project-detail-container");
+    if (detailContainer) {
+      detailContainer.style.removeProperty("transform");
+      detailContainer.style.removeProperty("transition");
+    }
     handleGesture();
   }, { passive: true });
 
@@ -617,6 +809,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const isProjectMode = stage && stage.classList.contains("project-mode");
     const diffX = touchEndX - touchStartX;
     const diffY = touchEndY - touchStartY;
+
+    if (isProjectMode && diffY > 110 && Math.abs(diffY) > Math.abs(diffX) * 1.35) {
+      closeProjectDetail();
+      return;
+    }
 
     // Apenas ativa se o gesto for predominantemente horizontal (evita conflito com rolagem vertical)
     if (Math.abs(diffX) > 45 && Math.abs(diffX) > Math.abs(diffY) * 1.35) {
